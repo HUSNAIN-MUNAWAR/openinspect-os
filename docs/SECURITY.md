@@ -17,10 +17,14 @@
 - SHA-256 checksums for uploads, reports and sync envelopes
 - Replay-safe sync event IDs and per-device sequence uniqueness
 - Password hashing and JWT primitives
+- Bearer authentication is required for tenant-scoped operational routes; the JWT subject and organization claims are checked against an active database user
+- `X-Organization-Id` is accepted only when it matches the authenticated user's organization; missing or cross-tenant credentials are rejected
+- Additional user registration requires an administrator from the target organization after the initial bootstrap user
 - Upload size/type validation and isolated object paths
 - Immutable-style audit events for state-changing actions
 - Health/readiness endpoints and correlation-friendly structured records
 - Environment-based secret configuration
+- Production settings fail closed for the known development JWT secret, token lifetimes above 60 minutes, and wildcard CORS origins
 
 ## Production hardening still required
 

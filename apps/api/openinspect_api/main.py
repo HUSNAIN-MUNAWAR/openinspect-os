@@ -47,7 +47,7 @@ from .schemas import (
     SyncEventCreate,
     WorkOrderCreate,
 )
-from .security import create_access_token, hash_password, verify_password
+from .security import create_access_token, get_current_user, get_optional_user, hash_password, verify_password
 from services.localization.coverage import calculate_linear_coverage
 from services.reporting.pdf import generate_mission_report
 from services.sonar.processing import detect_pipeline as detect_sonar_pipeline
@@ -79,18 +79,13 @@ app.add_middleware(
 def resolve_org(
     db: Session = Depends(get_db),
     x_organization_id: str | None = Header(default=None, alias="X-Organization-Id"),
+    current_user: User = Depends(get_current_user),
 ) -> Organization:
-    if x_organization_id:
-        org = db.get(Organization, x_organization_id)
-        if not org:
-            raise HTTPException(404, "organization not found")
-        return org
-    org = db.scalar(select(Organization).order_by(Organization.created_at).limit(1))
+    if x_organization_id and x_organization_id != current_user.organization_id:
+        raise HTTPException(403, "organization does not match authenticated user")
+    org = db.get(Organization, current_user.organization_id)
     if not org:
-        org = Organization(name="OpenInspect Demo Organization")
-        db.add(org)
-        db.commit()
-        db.refresh(org)
+        raise HTTPException(403, "authenticated organization no longer exists")
     return org
 
 
@@ -127,10 +122,18 @@ def list_organizations(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @app.post("/auth/register")
-def register_user(payload: UserRegister, db: Session = Depends(get_db)) -> dict:
+def register_user(
+    payload: UserRegister,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+) -> dict:
     org = db.get(Organization, payload.organization_id)
     if not org:
         raise HTTPException(404, "organization not found")
+    existing_users = db.scalar(select(func.count()).select_from(User).where(User.organization_id == org.id)) or 0
+    if existing_users:
+        if not current_user or current_user.organization_id != org.id or current_user.role != "admin":
+            raise HTTPException(403, "an organization administrator must authorize additional users")
     if db.scalar(select(User).where(User.email == payload.email.lower())):
         raise HTTPException(409, "email already registered")
     allowed_roles = {"viewer", "inspector", "maintainer", "admin"}
