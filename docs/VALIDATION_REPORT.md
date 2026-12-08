@@ -1,6 +1,6 @@
 # OpenInspect OS Validation Report
 
-Validation date: **2026-07-14**  
+Validation date: **2026-12-08**
 Validated artifact: local OpenInspect OS engineering reference implementation  
 Default execution mode: CPU-only, SQLite/local object store, project-owned synthetic inspection media
 
@@ -47,8 +47,8 @@ Source: `demo/outputs/model_performance.json`
 
 | Baseline | Images | Precision | Recall | IoU | F1 | Mean CPU latency | p95 CPU latency |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Structural classical CV | 8 | 0.9151 | 0.7287 | 0.6791 | 0.7907 | 78.09 ms | 206.57 ms |
-| Underwater pipeline classical CV | 12 | 0.9956 | 0.8513 | 0.8481 | 0.9174 | 143.52 ms | 195.30 ms |
+| Structural classical CV | 8 | 0.9151 | 0.7287 | 0.6791 | 0.7907 | 48.86 ms | 62.71 ms |
+| Underwater pipeline classical CV | 12 | 0.9956 | 0.8513 | 0.8481 | 0.9174 | 151.83 ms | 281.51 ms |
 
 The pipeline evaluation also recorded mean visibility `0.2818`. Latency depends on the executing CPU and must be regenerated on deployment hardware.
 
@@ -56,9 +56,9 @@ The pipeline evaluation also recorded mean visibility `0.2818`. Latency depends 
 
 | Check | Result |
 |---|---|
-| `pytest -q` | **PASS - 10 tests** |
-| `ruff check .` | **PASS** |
-| mypy over services and API | **PASS - 26 source files** |
+| `pytest -q` | **PASS - 18 tests** |
+| `ruff check .` and `ruff format --check .` | **PASS** |
+| mypy over API, edge, SDK, services and scripts | **PASS - 44 source files** |
 | editable package imports | **PASS** (`openinspect_api`, `openinspect_edge`, `openinspect_sdk`) |
 | Alembic upgrade | **PASS - revision 0001** |
 | Fresh migration schema | **PASS - 19 tables including Alembic metadata** |
@@ -90,9 +90,9 @@ The demo database was loaded through FastAPI's test client.
 | `npm run typecheck` | **PASS** |
 | `npm test` | **PASS - 1 navigation-contract test** |
 | `npm run build` | **PASS** |
-| `npm audit --audit-level=high` | **PASS - 0 vulnerabilities reported** |
+| `npm audit --audit-level=high` | **PASS - 0 vulnerabilities reported after dependency refresh** |
 
-Production build: Next.js 16.2.10 with Webpack, clean `.next` prebuild, single-CPU/worker-safe configuration. Generated routes:
+The last successful local production build before the dependency refresh used Next.js 16.2.10 with Webpack, clean `.next` prebuild, single-CPU/worker-safe configuration. The committed lockfile now targets Next.js 16.5.1 and MapLibre GL 6.21.0; a clean post-refresh build must still be rerun after the local npm install completes. Generated routes from the successful build:
 
 ```text
 /

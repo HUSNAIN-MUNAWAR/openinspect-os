@@ -29,7 +29,9 @@ def verify_password(value: str, encoded: str) -> bool:
         algorithm, iterations, salt_hex, digest_hex = encoded.split("$", 3)
         if algorithm != "pbkdf2_sha256":
             return False
-        candidate = pbkdf2_hmac("sha256", value.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations))
+        candidate = pbkdf2_hmac(
+            "sha256", value.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations)
+        )
         return hmac.compare_digest(candidate.hex(), digest_hex)
     except (ValueError, TypeError):
         return False
@@ -37,7 +39,13 @@ def verify_password(value: str, encoded: str) -> bool:
 
 def create_access_token(subject: str, organization_id: str, role: str) -> str:
     now = datetime.now(timezone.utc)
-    payload = {"sub": subject, "org": organization_id, "role": role, "iat": now, "exp": now + timedelta(minutes=settings.access_token_minutes)}
+    payload = {
+        "sub": subject,
+        "org": organization_id,
+        "role": role,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.access_token_minutes),
+    }
     token = jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
     return token.decode("utf-8") if isinstance(token, bytes) else token
 
@@ -51,14 +59,22 @@ def _authenticate(
     try:
         claims = jwt.decode(credentials.credentials, settings.jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError as exc:
-        raise HTTPException(401, "invalid or expired access token", headers={"WWW-Authenticate": "Bearer"}) from exc
+        raise HTTPException(
+            401, "invalid or expired access token", headers={"WWW-Authenticate": "Bearer"}
+        ) from exc
     subject = claims.get("sub")
     organization_id = claims.get("org")
     if not subject or not organization_id:
-        raise HTTPException(401, "access token is missing identity claims", headers={"WWW-Authenticate": "Bearer"})
-    user = db.scalar(select(User).where(User.id == subject, User.organization_id == organization_id))
+        raise HTTPException(
+            401, "access token is missing identity claims", headers={"WWW-Authenticate": "Bearer"}
+        )
+    user = db.scalar(
+        select(User).where(User.id == subject, User.organization_id == organization_id)
+    )
     if not user or not user.active:
-        raise HTTPException(401, "user is inactive or no longer exists", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            401, "user is inactive or no longer exists", headers={"WWW-Authenticate": "Bearer"}
+        )
     return user
 
 

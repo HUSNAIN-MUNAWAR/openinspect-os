@@ -54,7 +54,9 @@ class OfflineQueue:
 
     def enqueue(self, payload: dict, checksum: str) -> SyncEnvelope:
         items = self._load()
-        env = SyncEnvelope(str(uuid.uuid4()), self.device_id, len(items) + 1, payload, time.time(), checksum)
+        env = SyncEnvelope(
+            str(uuid.uuid4()), self.device_id, len(items) + 1, payload, time.time(), checksum
+        )
         items.append(asdict(env))
         self._save(items)
         return env

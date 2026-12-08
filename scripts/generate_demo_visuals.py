@@ -32,7 +32,9 @@ def font(size: int, bold: bool = False, mono: bool = False):
     if mono:
         candidates.extend([FONT_MONO, "C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/lucon.ttf"])
     elif bold:
-        candidates.extend([FONT_BOLD, "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf"])
+        candidates.extend(
+            [FONT_BOLD, "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf"]
+        )
     else:
         candidates.extend([FONT_REG, "C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf"])
     for candidate in candidates:
@@ -60,7 +62,17 @@ def shell(title: str):
     text(d, (53, 51), "OI", 19, CYAN, True, True, "mm")
     text(d, (92, 33), "OPENINSPECT", 18, TEXT, True)
     text(d, (92, 57), "OS / INTEGRITY CONTROL", 10, MUTED, mono=True)
-    nav = ["Platform", "Command", "Facilities", "Assets", "Missions", "Evidence", "Coverage", "MLOps", "Reports"]
+    nav = [
+        "Platform",
+        "Command",
+        "Facilities",
+        "Assets",
+        "Missions",
+        "Evidence",
+        "Coverage",
+        "MLOps",
+        "Reports",
+    ]
     for i, item in enumerate(nav):
         y = 122 + i * 55
         active = item.lower() in title.lower()
@@ -80,10 +92,31 @@ def command_view(summary: dict, metrics: dict):
     image, d = shell("Command")
     x0, y0 = 286, 118
     rect(d, (x0, y0, 1550, 300), fill="#0b1b20")
-    text(d, (x0 + 28, y0 + 25), summary["dashboard"]["organization"]["name"].upper(), 11, CYAN, True, True)
-    text(d, (x0 + 28, y0 + 58), "Inspection evidence, coverage and maintenance decisions", 34, TEXT, True)
+    text(
+        d,
+        (x0 + 28, y0 + 25),
+        summary["dashboard"]["organization"]["name"].upper(),
+        11,
+        CYAN,
+        True,
+        True,
+    )
+    text(
+        d,
+        (x0 + 28, y0 + 58),
+        "Inspection evidence, coverage and maintenance decisions",
+        34,
+        TEXT,
+        True,
+    )
     text(d, (x0 + 28, y0 + 102), "in one controlled chain.", 34, TEXT, True)
-    text(d, (x0 + 28, y0 + 150), "Structural surfaces · underwater pipelines · sonar-linked missions · offline edge devices", 15, MUTED)
+    text(
+        d,
+        (x0 + 28, y0 + 150),
+        "Structural surfaces · underwater pipelines · sonar-linked missions · offline edge devices",
+        15,
+        MUTED,
+    )
     rect(d, (1320, 145, 1515, 270), fill="#091519", outline=CYAN)
     text(d, (1343, 165), "RISK INDEX", 10, MUTED, True, True)
     text(d, (1343, 193), summary["dashboard"]["risk_trend"][-1], 48, TEXT, True, True)
@@ -93,8 +126,16 @@ def command_view(summary: dict, metrics: dict):
         ("FACILITIES", summary["dashboard"]["facilities"]),
         ("ASSETS", summary["dashboard"]["assets"]),
         ("MISSIONS", summary["dashboard"]["active_missions"]),
-        ("FINDINGS", sum(1 for _ in sqlite3.connect(DEMO / "openinspect_demo.db").execute("select id from findings"))),
-        ("COVERAGE", f'{summary["dashboard"]["coverage_percent"]:.1f}%'),
+        (
+            "FINDINGS",
+            sum(
+                1
+                for _ in sqlite3.connect(DEMO / "openinspect_demo.db").execute(
+                    "select id from findings"
+                )
+            ),
+        ),
+        ("COVERAGE", f"{summary['dashboard']['coverage_percent']:.1f}%"),
         ("WORK BACKLOG", summary["dashboard"]["work_order_backlog"]),
     ]
     for i, (label, value) in enumerate(labels):
@@ -123,8 +164,8 @@ def command_view(summary: dict, metrics: dict):
     rect(d, (1075, 482, 1550, 942), fill=PANEL)
     text(d, (1100, 507), "MODEL + EDGE STATUS", 10, CYAN, True, True)
     cards = [
-        ("Structural Classical CV", f'IoU {metrics["structural"]["iou"]:.3f}', "candidate"),
-        ("Underwater Pipeline CV", f'IoU {metrics["pipeline"]["iou"]:.3f}', "candidate"),
+        ("Structural Classical CV", f"IoU {metrics['structural']['iou']:.3f}", "candidate"),
+        ("Underwater Pipeline CV", f"IoU {metrics['pipeline']['iou']:.3f}", "candidate"),
         ("Edge Node A-17", "CPU / v0.1.0", "online"),
     ]
     for i, (name, note, status) in enumerate(cards):
@@ -132,7 +173,16 @@ def command_view(summary: dict, metrics: dict):
         rect(d, (1098, y, 1528, y + 82), fill=PANEL_2)
         text(d, (1120, y + 18), name, 15, TEXT, True)
         text(d, (1120, y + 46), note, 11, MUTED, mono=True)
-        text(d, (1504, y + 29), status.upper(), 10, GREEN if status == "online" else AMBER, True, True, "rm")
+        text(
+            d,
+            (1504, y + 29),
+            status.upper(),
+            10,
+            GREEN if status == "online" else AMBER,
+            True,
+            True,
+            "rm",
+        )
     return image
 
 
@@ -158,25 +208,32 @@ def evidence_view(db_path: Path):
     for i in range(6):
         x = 310 + i * 130
         rect(d, (x, 775, x + 112, 842), fill=PANEL_2, outline=CYAN if i == 2 else LINE, radius=5)
-        text(d, (x + 56, 808), f"{i+1:04d}", 11, MUTED, True, True, "mm")
-    text(d, (310, 876), f'PROVENANCE  {finding["provenance"]}', 10, MUTED, True, True)
-    text(d, (755, 876), f'STATUS  {finding["status"]}', 10, MUTED, True, True)
+        text(d, (x + 56, 808), f"{i + 1:04d}", 11, MUTED, True, True, "mm")
+    text(d, (310, 876), f"PROVENANCE  {finding['provenance']}", 10, MUTED, True, True)
+    text(d, (755, 876), f"STATUS  {finding['status']}", 10, MUTED, True, True)
 
     rect(d, (1160, 118, 1550, 942), fill=PANEL)
     text(d, (1185, 145), "INSPECTOR CONTROLS", 10, CYAN, True, True)
     text(d, (1185, 177), "Finding decision", 23, TEXT, True)
     d.ellipse((1260, 230, 1450, 420), outline=LINE, width=18)
     d.arc((1260, 230, 1450, 420), -90, -90 + int(finding["confidence"] * 360), fill=CYAN, width=18)
-    text(d, (1355, 310), f'{finding["confidence"]*100:.0f}%', 36, TEXT, True, True, "mm")
+    text(d, (1355, 310), f"{finding['confidence'] * 100:.0f}%", 36, TEXT, True, True, "mm")
     text(d, (1355, 351), "MODEL CONFIDENCE", 9, MUTED, True, True, "mm")
     measurements = json.loads(finding["measurement_json"])
-    rows = [("Provenance", finding["provenance"]), ("Model", finding["model_version"])] + list(measurements.items())[:5]
+    rows = [("Provenance", finding["provenance"]), ("Model", finding["model_version"])] + list(
+        measurements.items()
+    )[:5]
     for i, (k, v) in enumerate(rows):
         y = 460 + i * 45
         d.line((1185, y + 34, 1525, y + 34), fill=LINE)
         text(d, (1185, y), str(k).replace("_", " ").upper(), 9, MUTED, True, True)
         text(d, (1525, y), f"{v:.3f}" if isinstance(v, float) else v, 11, TEXT, True, True, "ra")
-    buttons = [("ACCEPT", GREEN), ("REJECT", RED), ("REQUEST REINSPECTION", AMBER), ("CREATE WORK ORDER", CYAN)]
+    buttons = [
+        ("ACCEPT", GREEN),
+        ("REJECT", RED),
+        ("REQUEST REINSPECTION", AMBER),
+        ("CREATE WORK ORDER", CYAN),
+    ]
     for i, (label, color) in enumerate(buttons):
         y = 790 + (i // 2) * 58
         x = 1185 + (i % 2) * 174
@@ -187,7 +244,9 @@ def evidence_view(db_path: Path):
 
 def coverage_view(db_path: Path):
     conn = sqlite3.connect(db_path)
-    row = conn.execute("select name, summary_json from missions where mission_type='pipeline' limit 1").fetchone()
+    row = conn.execute(
+        "select name, summary_json from missions where mission_type='pipeline' limit 1"
+    ).fetchone()
     payload = json.loads(row[1])
     coverage = payload["coverage"]
     segments = coverage["segments"]
@@ -195,7 +254,7 @@ def coverage_view(db_path: Path):
     rect(d, (286, 118, 1010, 942), fill=PANEL)
     text(d, (310, 145), "CALCULATED LINEAR COVERAGE", 10, CYAN, True, True)
     text(d, (310, 177), row[0], 24, TEXT, True)
-    text(d, (980, 172), f'{coverage["coverage_percent"]:.1f}%', 20, CYAN, True, True, "rm")
+    text(d, (980, 172), f"{coverage['coverage_percent']:.1f}%", 20, CYAN, True, True, "rm")
     line_y = 450
     d.line((340, line_y, 955, line_y), fill="#5c7a80", width=18)
     total = segments[-1]["end_m"]
@@ -205,7 +264,7 @@ def coverage_view(db_path: Path):
         color = GREEN if seg["covered"] else (AMBER if seg["reason"] == "low-visibility" else RED)
         d.line((x1, line_y, x2 - 3, line_y), fill=color, width=18)
         d.ellipse((x1 - 8, line_y - 8, x1 + 8, line_y + 8), fill=BG, outline=color, width=2)
-        text(d, (x1, line_y + 34), f'{seg["start_m"]:.0f}m', 9, MUTED, True, True, "mm")
+        text(d, (x1, line_y + 34), f"{seg['start_m']:.0f}m", 9, MUTED, True, True, "mm")
     text(d, (340, 535), "MISSION DISTANCE", 10, MUTED, True, True)
     text(d, (340, 562), f"{total:.1f} m", 26, TEXT, True, True)
     text(d, (570, 535), "LOW VISIBILITY", 10, MUTED, True, True)
@@ -228,9 +287,17 @@ def coverage_view(db_path: Path):
     for i, seg in enumerate(exceptions):
         y = 235 + i * 115
         rect(d, (1060, y, 1525, y + 92), fill=PANEL_2)
-        text(d, (1082, y + 18), f'{seg["start_m"]:.0f}-{seg["end_m"]:.0f} m', 17, TEXT, True, True)
-        text(d, (1082, y + 50), seg["reason"].upper(), 10, AMBER if seg["reason"] == "low-visibility" else RED, True, True)
-        text(d, (1498, y + 18), f'{seg["visibility"]:.2f}', 20, TEXT, True, True, "ra")
+        text(d, (1082, y + 18), f"{seg['start_m']:.0f}-{seg['end_m']:.0f} m", 17, TEXT, True, True)
+        text(
+            d,
+            (1082, y + 50),
+            seg["reason"].upper(),
+            10,
+            AMBER if seg["reason"] == "low-visibility" else RED,
+            True,
+            True,
+        )
+        text(d, (1498, y + 18), f"{seg['visibility']:.2f}", 20, TEXT, True, True, "ra")
         text(d, (1498, y + 53), "REPEAT WITH IMPROVED VISIBILITY", 8, MUTED, True, True, "ra")
     return image
 
@@ -240,14 +307,23 @@ def mlops_view(metrics: dict):
     rect(d, (286, 118, 1080, 942), fill=PANEL)
     text(d, (310, 145), "MODEL REGISTRY", 10, CYAN, True, True)
     text(d, (310, 177), "Inspection model versions", 24, TEXT, True)
-    models = [("Structural Classical CV", "crack segmentation", metrics["structural"]), ("Underwater Pipeline CV", "pipeline visibility", metrics["pipeline"])]
+    models = [
+        ("Structural Classical CV", "crack segmentation", metrics["structural"]),
+        ("Underwater Pipeline CV", "pipeline visibility", metrics["pipeline"]),
+    ]
     for i, (name, task, m) in enumerate(models):
         y = 235 + i * 282
         rect(d, (310, y, 1055, y + 250), fill=PANEL_2)
         text(d, (335, y + 25), task.upper(), 10, CYAN, True, True)
         text(d, (335, y + 54), name, 23, TEXT, True)
         text(d, (1025, y + 28), "CANDIDATE", 10, AMBER, True, True, "ra")
-        values = [("PRECISION", m["precision"]), ("RECALL", m["recall"]), ("IOU", m["iou"]), ("F1", m["f1"]), ("CPU MEAN", m["cpu_latency_ms_mean"])]
+        values = [
+            ("PRECISION", m["precision"]),
+            ("RECALL", m["recall"]),
+            ("IOU", m["iou"]),
+            ("F1", m["f1"]),
+            ("CPU MEAN", m["cpu_latency_ms_mean"]),
+        ]
         for j, (label, value) in enumerate(values):
             x = 335 + j * 137
             text(d, (x, y + 120), label, 8, MUTED, True, True)
@@ -255,18 +331,45 @@ def mlops_view(metrics: dict):
             text(d, (x, y + 148), display, 20, TEXT, True, True)
             d.line((x, y + 184, x + 112, y + 184), fill=LINE, width=3)
             fraction = min(1.0, value if j < 4 else 150 / max(value, 150))
-            d.line((x, y + 184, x + int(112 * fraction), y + 184), fill=CYAN if fraction >= .75 else AMBER, width=3)
-        text(d, (335, y + 215), "METRICS APPLY ONLY TO THE PROJECT-OWNED SYNTHETIC VALIDATION SET", 9, MUTED, True, True)
+            d.line(
+                (x, y + 184, x + int(112 * fraction), y + 184),
+                fill=CYAN if fraction >= 0.75 else AMBER,
+                width=3,
+            )
+        text(
+            d,
+            (335, y + 215),
+            "METRICS APPLY ONLY TO THE PROJECT-OWNED SYNTHETIC VALIDATION SET",
+            9,
+            MUTED,
+            True,
+            True,
+        )
 
     rect(d, (1105, 118, 1550, 942), fill=PANEL)
     text(d, (1130, 145), "RELEASE GATE", 10, CYAN, True, True)
     text(d, (1130, 177), "Candidate evaluation", 23, TEXT, True)
-    gates = [("Model card", True), ("Failure analysis", True), ("Critical recall", False), ("CPU latency", False), ("Dataset provenance", True)]
+    gates = [
+        ("Model card", True),
+        ("Failure analysis", True),
+        ("Critical recall", False),
+        ("CPU latency", False),
+        ("Dataset provenance", True),
+    ]
     for i, (label, passed) in enumerate(gates):
         y = 245 + i * 88
         rect(d, (1130, y, 1525, y + 64), fill=PANEL_2)
         text(d, (1152, y + 23), label.upper(), 10, TEXT, True, True)
-        text(d, (1502, y + 23), "PASS" if passed else "REVIEW", 10, GREEN if passed else AMBER, True, True, "ra")
+        text(
+            d,
+            (1502, y + 23),
+            "PASS" if passed else "REVIEW",
+            10,
+            GREEN if passed else AMBER,
+            True,
+            True,
+            "ra",
+        )
     text(d, (1130, 730), "A successful demo never auto-promotes a model.", 15, TEXT, True)
     text(d, (1130, 768), "Deployment requires field validation,", 13, MUTED)
     text(d, (1130, 794), "calibration and qualified approval.", 13, MUTED)
@@ -283,7 +386,14 @@ def make_gif():
         text(draw, (18, 10), f"OPENINSPECT PIPELINE EVIDENCE · {path.stem}", 12, CYAN, True, True)
         frames.append(img)
     if frames:
-        frames[0].save(DEMO / "pipeline_evidence.gif", save_all=True, append_images=frames[1:], duration=220, loop=0, optimize=True)
+        frames[0].save(
+            DEMO / "pipeline_evidence.gif",
+            save_all=True,
+            append_images=frames[1:],
+            duration=220,
+            loop=0,
+            optimize=True,
+        )
 
 
 def main():
@@ -301,7 +411,10 @@ def main():
     make_gif()
     print(
         json.dumps(
-            {"screenshots": [f"docs/screenshots/{name}" for name in images], "gif": "demo/outputs/pipeline_evidence.gif"},
+            {
+                "screenshots": [f"docs/screenshots/{name}" for name in images],
+                "gif": "demo/outputs/pipeline_evidence.gif",
+            },
             indent=2,
         ),
         flush=True,

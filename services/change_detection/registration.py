@@ -14,15 +14,28 @@ class ChangeResult:
     transform: list[list[float]]
 
 
-def compare_images(before: np.ndarray, after: np.ndarray, minimum_alignment: float = 0.35) -> ChangeResult:
+def compare_images(
+    before: np.ndarray, after: np.ndarray, minimum_alignment: float = 0.35
+) -> ChangeResult:
     if before.shape[:2] != after.shape[:2]:
         after = cv2.resize(after, (before.shape[1], before.shape[0]))
     before_gray = cv2.cvtColor(before, cv2.COLOR_BGR2GRAY)
     after_gray = cv2.cvtColor(after, cv2.COLOR_BGR2GRAY)
     warp: np.ndarray = np.eye(2, 3, dtype=np.float32)
     try:
-        score, warp = cv2.findTransformECC(before_gray, after_gray, warp, cv2.MOTION_AFFINE, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 100, 1e-6))
-        aligned = cv2.warpAffine(after, warp, (before.shape[1], before.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+        score, warp = cv2.findTransformECC(
+            before_gray,
+            after_gray,
+            warp,
+            cv2.MOTION_AFFINE,
+            (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 100, 1e-6),
+        )
+        aligned = cv2.warpAffine(
+            after,
+            warp,
+            (before.shape[1], before.shape[0]),
+            flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+        )
     except cv2.error:
         score = 0.0
         aligned = after.copy()

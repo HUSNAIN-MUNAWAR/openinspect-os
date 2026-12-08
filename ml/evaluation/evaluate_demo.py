@@ -31,9 +31,14 @@ def evaluate_structural() -> dict:
     latencies = []
     for image_path in sorted((ROOT / "datasets/project-owned/structural").glob("*.png")):
         gt_path = ROOT / "datasets/project-owned/ground_truth" / f"{image_path.stem}_mask.png"
-        image = cv2.imread(str(image_path)); gt = cv2.imread(str(gt_path), cv2.IMREAD_GRAYSCALE)
-        start = time.perf_counter(); result = analyze_structural_image(image); latencies.append((time.perf_counter()-start)*1000)
-        row = metrics(result.mask, gt); row["image"] = image_path.name; rows.append(row)
+        image = cv2.imread(str(image_path))
+        gt = cv2.imread(str(gt_path), cv2.IMREAD_GRAYSCALE)
+        start = time.perf_counter()
+        result = analyze_structural_image(image)
+        latencies.append((time.perf_counter() - start) * 1000)
+        row = metrics(result.mask, gt)
+        row["image"] = image_path.name
+        rows.append(row)
     return {
         "images": len(rows),
         "precision": float(np.mean([r["precision"] for r in rows])),
@@ -41,7 +46,7 @@ def evaluate_structural() -> dict:
         "iou": float(np.mean([r["iou"] for r in rows])),
         "f1": float(np.mean([r["f1"] for r in rows])),
         "cpu_latency_ms_mean": float(np.mean(latencies)),
-        "cpu_latency_ms_p95": float(np.percentile(latencies,95)),
+        "cpu_latency_ms_p95": float(np.percentile(latencies, 95)),
         "per_image": rows,
     }
 
@@ -51,9 +56,15 @@ def evaluate_pipeline() -> dict:
     latencies = []
     for image_path in sorted((ROOT / "datasets/project-owned/pipeline").glob("*.png")):
         gt_path = ROOT / "datasets/project-owned/ground_truth" / f"{image_path.stem}_mask.png"
-        image = cv2.imread(str(image_path)); gt = cv2.imread(str(gt_path), cv2.IMREAD_GRAYSCALE)
-        start = time.perf_counter(); result = analyze_underwater_image(image); latencies.append((time.perf_counter()-start)*1000)
-        row = metrics(result.pipeline_mask, gt); row["image"] = image_path.name; row["visibility"] = result.visibility; rows.append(row)
+        image = cv2.imread(str(image_path))
+        gt = cv2.imread(str(gt_path), cv2.IMREAD_GRAYSCALE)
+        start = time.perf_counter()
+        result = analyze_underwater_image(image)
+        latencies.append((time.perf_counter() - start) * 1000)
+        row = metrics(result.pipeline_mask, gt)
+        row["image"] = image_path.name
+        row["visibility"] = result.visibility
+        rows.append(row)
     return {
         "images": len(rows),
         "precision": float(np.mean([r["precision"] for r in rows])),
@@ -61,7 +72,7 @@ def evaluate_pipeline() -> dict:
         "iou": float(np.mean([r["iou"] for r in rows])),
         "f1": float(np.mean([r["f1"] for r in rows])),
         "cpu_latency_ms_mean": float(np.mean(latencies)),
-        "cpu_latency_ms_p95": float(np.percentile(latencies,95)),
+        "cpu_latency_ms_p95": float(np.percentile(latencies, 95)),
         "mean_visibility": float(np.mean([r["visibility"] for r in rows])),
         "per_image": rows,
     }

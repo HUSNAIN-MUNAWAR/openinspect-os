@@ -33,11 +33,19 @@ def _fit(image: np.ndarray) -> np.ndarray:
     return cv2.resize(image, (FRAME_WIDTH, FRAME_HEIGHT), interpolation=cv2.INTER_AREA)
 
 
-def _label(frame: np.ndarray, origin: tuple[int, int], value: str, color: tuple[int, int, int], scale: float = 0.55) -> None:
+def _label(
+    frame: np.ndarray,
+    origin: tuple[int, int],
+    value: str,
+    color: tuple[int, int, int],
+    scale: float = 0.55,
+) -> None:
     cv2.putText(frame, value, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, 1, cv2.LINE_AA)
 
 
-def build_reel_frame(image: np.ndarray, frame_index: int, total_frames: int) -> tuple[np.ndarray, dict]:
+def build_reel_frame(
+    image: np.ndarray, frame_index: int, total_frames: int
+) -> tuple[np.ndarray, dict]:
     """Run the real baseline and render one annotated reel frame."""
 
     source = _fit(image)
@@ -54,7 +62,13 @@ def build_reel_frame(image: np.ndarray, frame_index: int, total_frames: int) -> 
     cv2.rectangle(rendered, (0, 0), (FRAME_WIDTH, 52), (7, 16, 19), -1)
     cv2.rectangle(rendered, (0, FRAME_HEIGHT - 66), (FRAME_WIDTH, FRAME_HEIGHT), (7, 16, 19), -1)
     _label(rendered, (22, 23), "OPENINSPECT OS  /  PRODUCTION REFERENCE REEL", (67, 216, 196), 0.58)
-    _label(rendered, (22, 43), f"FRAME {frame_index + 1:02d}/{total_frames:02d}  |  PIPELINE PASS {frame_index * 0.5:04.1f}s", (233, 244, 241), 0.48)
+    _label(
+        rendered,
+        (22, 43),
+        f"FRAME {frame_index + 1:02d}/{total_frames:02d}  |  PIPELINE PASS {frame_index * 0.5:04.1f}s",
+        (233, 244, 241),
+        0.48,
+    )
 
     phases = ["CAPTURE", "ENHANCE", "SEGMENT", "REVIEW"]
     active = min(len(phases) - 1, frame_index // max(1, total_frames // len(phases)))
@@ -64,11 +78,31 @@ def build_reel_frame(image: np.ndarray, frame_index: int, total_frames: int) -> 
         cv2.circle(rendered, (x, FRAME_HEIGHT - 37), 5, color, -1)
         _label(rendered, (x + 12, FRAME_HEIGHT - 32), phase, color, 0.44)
         if idx < len(phases) - 1:
-            cv2.line(rendered, (x + 72, FRAME_HEIGHT - 37), (x + 106, FRAME_HEIGHT - 37), (35, 64, 72), 2)
+            cv2.line(
+                rendered, (x + 72, FRAME_HEIGHT - 37), (x + 106, FRAME_HEIGHT - 37), (35, 64, 72), 2
+            )
 
-    _label(rendered, (565, FRAME_HEIGHT - 45), "MODEL  underwater-pipeline-cv / classical-cv-0.1", (233, 244, 241), 0.43)
-    _label(rendered, (565, FRAME_HEIGHT - 25), f"CONF {result.confidence:.3f}  VISIBILITY {result.visibility:.3f}", (240, 191, 91), 0.48)
-    _label(rendered, (565, FRAME_HEIGHT - 8), "PROJECT-OWNED SYNTHETIC DATA  |  NOT FIELD PERFORMANCE", (137, 162, 165), 0.38)
+    _label(
+        rendered,
+        (565, FRAME_HEIGHT - 45),
+        "MODEL  underwater-pipeline-cv / classical-cv-0.1",
+        (233, 244, 241),
+        0.43,
+    )
+    _label(
+        rendered,
+        (565, FRAME_HEIGHT - 25),
+        f"CONF {result.confidence:.3f}  VISIBILITY {result.visibility:.3f}",
+        (240, 191, 91),
+        0.48,
+    )
+    _label(
+        rendered,
+        (565, FRAME_HEIGHT - 8),
+        "PROJECT-OWNED SYNTHETIC DATA  |  NOT FIELD PERFORMANCE",
+        (137, 162, 165),
+        0.38,
+    )
 
     record = {
         "frame": frame_index + 1,
@@ -87,7 +121,9 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     paths = sorted(SOURCE_DIR.glob("pipeline_*.png"))
     if not paths:
-        raise SystemExit("No project-owned pipeline frames found; run `python scripts/generate_demo_data.py` first.")
+        raise SystemExit(
+            "No project-owned pipeline frames found; run `python scripts/generate_demo_data.py` first."
+        )
 
     frames: list[Image.Image] = []
     records: list[dict] = []
@@ -99,7 +135,9 @@ def main() -> None:
         frames.append(Image.fromarray(cv2.cvtColor(rendered, cv2.COLOR_BGR2RGB)))
         records.append(record)
 
-    frames[0].save(REEL_PATH, save_all=True, append_images=frames[1:], duration=220, loop=0, optimize=True)
+    frames[0].save(
+        REEL_PATH, save_all=True, append_images=frames[1:], duration=220, loop=0, optimize=True
+    )
     manifest = {
         "name": "OpenInspect OS Production Inspection Reel",
         "version": "0.1.0",
@@ -118,7 +156,12 @@ def main() -> None:
         "frames": records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"reel": str(REEL_PATH), "manifest": str(MANIFEST_PATH), "frames": len(frames)}, indent=2))
+    print(
+        json.dumps(
+            {"reel": str(REEL_PATH), "manifest": str(MANIFEST_PATH), "frames": len(frames)},
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

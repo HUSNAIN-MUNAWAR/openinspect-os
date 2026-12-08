@@ -27,7 +27,10 @@ def enhance_underwater(image: np.ndarray) -> np.ndarray:
     channels = cv2.split(balanced.astype(np.float32))
     means = [float(c.mean()) for c in channels]
     target = sum(means) / 3.0
-    corrected = [np.clip(c * (target / max(m, 1e-6)), 0, 255).astype(np.uint8) for c, m in zip(channels, means)]
+    corrected = [
+        np.clip(c * (target / max(m, 1e-6)), 0, 255).astype(np.uint8)
+        for c, m in zip(channels, means)
+    ]
     return cv2.merge(corrected)
 
 
@@ -89,7 +92,9 @@ def segment_pipeline(image: np.ndarray) -> tuple[np.ndarray, float]:
         component_score = float(np.clip(line_score / max(image.shape[1] * 2.5, 1), 0.0, 0.85))
 
     coverage = cv2.countNonZero(mask) / max(image_area, 1.0)
-    confidence = float(np.clip(0.35 + 0.45 * component_score + 0.20 * min(coverage / 0.12, 1.0), 0.0, 0.98))
+    confidence = float(
+        np.clip(0.35 + 0.45 * component_score + 0.20 * min(coverage / 0.12, 1.0), 0.0, 0.98)
+    )
     return mask, confidence
 
 

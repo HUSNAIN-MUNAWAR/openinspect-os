@@ -40,5 +40,6 @@ class EdgeAgent:
 
     def health(self) -> DeviceHealth:
         import shutil
+
         free = shutil.disk_usage(self.root).free
         return DeviceHealth(self.device_id, "ready", len(self.queue.pending()), free)

@@ -28,7 +28,11 @@ def main() -> None:
             facility = db.get(Facility, mission.facility_id)
             asset = db.get(Asset, mission.asset_id)
             findings = db.scalars(select(Finding).where(Finding.mission_id == mission.id)).all()
-            audit = db.scalars(select(AuditEvent).where(AuditEvent.entity_id == mission.id).order_by(AuditEvent.created_at)).all()
+            audit = db.scalars(
+                select(AuditEvent)
+                .where(AuditEvent.entity_id == mission.id)
+                .order_by(AuditEvent.created_at)
+            ).all()
             report_type = "coverage" if mission.mission_type == "pipeline" else "mission"
             data = {
                 "mission": mission.name,
@@ -51,12 +55,22 @@ def main() -> None:
                     for f in findings
                 ],
                 "audit": [
-                    {"timestamp": e.created_at.isoformat(), "action": e.action, "actor": e.actor_id or "system"}
+                    {
+                        "timestamp": e.created_at.isoformat(),
+                        "action": e.action,
+                        "actor": e.actor_id or "system",
+                    }
                     for e in audit
                 ],
                 "sign_off": "Generated report — inspector digital sign-off pending",
             }
-            path = OBJECT_ROOT / mission.organization_id / mission.id / "reports" / f"{report_type}-{mission.id}.pdf"
+            path = (
+                OBJECT_ROOT
+                / mission.organization_id
+                / mission.id
+                / "reports"
+                / f"{report_type}-{mission.id}.pdf"
+            )
             generate_mission_report(data, path)
             digest = sha256(path.read_bytes()).hexdigest()
             obj = Report(
@@ -68,12 +82,21 @@ def main() -> None:
             )
             db.add(obj)
             db.flush()
-            reports.append({"id": obj.id, "mission_id": mission.id, "report_type": report_type, "object_path": str(path), "checksum": digest})
+            reports.append(
+                {
+                    "id": obj.id,
+                    "mission_id": mission.id,
+                    "report_type": report_type,
+                    "object_path": str(path),
+                    "checksum": digest,
+                }
+            )
         db.commit()
     manifest = OUTPUT / "reports_manifest.json"
     manifest.write_text(json.dumps(reports, indent=2))
     print(json.dumps(reports, indent=2), flush=True)
     import os as _os
+
     _os._exit(0)
 
 

@@ -21,6 +21,8 @@ def assess_quality(image: np.ndarray, min_sharpness: float = 18.0) -> QualityMet
     sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     brightness = float(gray.mean())
     contrast = float(gray.std())
-    visibility = float(np.clip((contrast / 64.0) * (1.0 - abs(brightness - 128.0) / 160.0), 0.0, 1.0))
+    visibility = float(
+        np.clip((contrast / 64.0) * (1.0 - abs(brightness - 128.0) / 160.0), 0.0, 1.0)
+    )
     usable = sharpness >= min_sharpness and 20.0 <= brightness <= 235.0 and visibility >= 0.08
     return QualityMetrics(sharpness, brightness, contrast, visibility, usable)

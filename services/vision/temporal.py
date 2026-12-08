@@ -29,7 +29,10 @@ class FindingTrack:
 
     @property
     def best(self) -> Observation:
-        return max(self.observations, key=lambda o: (o.sharpness * 0.45 + o.confidence * 100 * 0.4 + o.visibility * 100 * 0.15))
+        return max(
+            self.observations,
+            key=lambda o: o.sharpness * 0.45 + o.confidence * 100 * 0.4 + o.visibility * 100 * 0.15,
+        )
 
     @property
     def smoothed_confidence(self) -> float:
@@ -56,7 +59,12 @@ def _center_distance(a: tuple[int, int, int, int], b: tuple[int, int, int, int])
     return hypot(ac[0] - bc[0], ac[1] - bc[1])
 
 
-def merge_observations(observations: list[Observation], max_frame_gap: int = 12, minimum_iou: float = 0.35, spatial_distance_threshold: float = 40.0) -> list[FindingTrack]:
+def merge_observations(
+    observations: list[Observation],
+    max_frame_gap: int = 12,
+    minimum_iou: float = 0.35,
+    spatial_distance_threshold: float = 40.0,
+) -> list[FindingTrack]:
     tracks: list[FindingTrack] = []
     for obs in sorted(observations, key=lambda o: o.frame_index):
         matched = None
@@ -64,7 +72,10 @@ def merge_observations(observations: list[Observation], max_frame_gap: int = 12,
             last = track.observations[-1]
             if obs.frame_index - last.frame_index > max_frame_gap:
                 continue
-            if _iou(obs.bbox, last.bbox) >= minimum_iou or _center_distance(obs.bbox, last.bbox) <= spatial_distance_threshold:
+            if (
+                _iou(obs.bbox, last.bbox) >= minimum_iou
+                or _center_distance(obs.bbox, last.bbox) <= spatial_distance_threshold
+            ):
                 matched = track
                 break
         if matched is None:

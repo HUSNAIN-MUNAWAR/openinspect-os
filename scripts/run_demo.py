@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == "__main__":
     env = os.environ.copy()
     paths = [str(ROOT), str(ROOT / "apps" / "api"), str(ROOT / "apps" / "edge-agent")]
-    env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+    env["PYTHONPATH"] = os.pathsep.join(
+        paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
+    )
     steps = [
         ROOT / "scripts" / "generate_demo_data.py",
         ROOT / "ml" / "evaluation" / "evaluate_demo.py",

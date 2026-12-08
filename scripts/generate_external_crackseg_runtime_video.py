@@ -96,15 +96,26 @@ def match_predictions(
     return matches, counts
 
 
-def fit_image(image: np.ndarray, max_width: int = 800, max_height: int = 560) -> tuple[np.ndarray, float, int, int]:
+def fit_image(
+    image: np.ndarray, max_width: int = 800, max_height: int = 560
+) -> tuple[np.ndarray, float, int, int]:
     height, width = image.shape[:2]
     scale = min(max_width / width, max_height / height)
     resized = cv2.resize(image, (max(1, round(width * scale)), max(1, round(height * scale))))
     return resized, scale, (max_width - resized.shape[1]) // 2, (max_height - resized.shape[0]) // 2
 
 
-def put_text(canvas: np.ndarray, text: str, origin: tuple[int, int], scale: float = 0.65, color: tuple[int, int, int] = (220, 232, 236), thickness: int = 1) -> None:
-    cv2.putText(canvas, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA)
+def put_text(
+    canvas: np.ndarray,
+    text: str,
+    origin: tuple[int, int],
+    scale: float = 0.65,
+    color: tuple[int, int, int] = (220, 232, 236),
+    thickness: int = 1,
+) -> None:
+    cv2.putText(
+        canvas, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA
+    )
 
 
 def render_frame(
@@ -120,13 +131,18 @@ def render_frame(
     if source is None:
         raise ValueError(f"unable to read source image: {image_path}")
     display, scale, offset_x, offset_y = fit_image(source)
-    canvas = np.full((720, 1280, 3), (7, 16, 19), dtype=np.uint8)
+    canvas: np.ndarray = np.full((720, 1280, 3), (7, 16, 19), dtype=np.uint8)
     x0, y0 = 40 + offset_x, 110 + offset_y
     canvas[y0 : y0 + display.shape[0], x0 : x0 + display.shape[1]] = display
 
     def display_box(box: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
         x1, y1, x2, y2 = box
-        return (round(x0 + x1 * scale), round(y0 + y1 * scale), round(x0 + x2 * scale), round(y0 + y2 * scale))
+        return (
+            round(x0 + x1 * scale),
+            round(y0 + y1 * scale),
+            round(x0 + x2 * scale),
+            round(y0 + y2 * scale),
+        )
 
     for box in gt_boxes:
         cv2.rectangle(canvas, display_box(box)[:2], display_box(box)[2:], (104, 214, 154), 2)
@@ -147,10 +163,24 @@ def render_frame(
     }
     counts["fp"] = counts["pred"] - counts["tp"]
     put_text(canvas, "OpenInspect OS - REAL LOCAL RUNTIME", (40, 45), 1.0, (234, 241, 244), 2)
-    put_text(canvas, f"source: {image_path.name}  |  frame {frame_number}/{frame_count}", (40, 78), 0.62, (142, 160, 168))
-    put_text(canvas, "green = Crack-Seg label   red = mask-derived OpenInspect candidate", (40, 690), 0.55, (142, 160, 168))
+    put_text(
+        canvas,
+        f"source: {image_path.name}  |  frame {frame_number}/{frame_count}",
+        (40, 78),
+        0.62,
+        (142, 160, 168),
+    )
+    put_text(
+        canvas,
+        "green = Crack-Seg label   red = mask-derived OpenInspect candidate",
+        (40, 690),
+        0.55,
+        (142, 160, 168),
+    )
     panel_x = 885
-    put_text(canvas, "Evidence from services.vision.structural", (panel_x, 140), 0.62, (234, 241, 244), 1)
+    put_text(
+        canvas, "Evidence from services.vision.structural", (panel_x, 140), 0.62, (234, 241, 244), 1
+    )
     lines = [
         "algorithm: deterministic classical CV",
         "learned checkpoint: none",
@@ -184,14 +214,20 @@ def main() -> None:
         shutil.rmtree(PROCESSED_ROOT)
     PROCESSED_ROOT.mkdir(parents=True)
 
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")  # type: ignore[attr-defined]
     writer = cv2.VideoWriter(str(VIDEO_PATH), fourcc, FPS, (1280, 720))
     if not writer.isOpened():
         raise RuntimeError(f"unable to open video writer for {VIDEO_PATH}")
 
     rows: list[dict[str, object]] = []
     per_sample: list[dict[str, object]] = []
-    total = {"ground_truth": 0, "predicted": 0, "true_positive": 0, "false_positive": 0, "false_negative": 0}
+    total = {
+        "ground_truth": 0,
+        "predicted": 0,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+    }
     first_frame: np.ndarray | None = None
     frame_count = len(image_paths) * FRAMES_PER_SAMPLE
     frame_number = 0
@@ -206,7 +242,11 @@ def main() -> None:
             pred_boxes = predicted_boxes(Path(result["mask"]))
             matches, counts = match_predictions(gt_boxes, pred_boxes)
             for key in total:
-                total[key] += counts.get(key, 0) if key != "ground_truth" and key != "predicted" else (len(gt_boxes) if key == "ground_truth" else len(pred_boxes))
+                total[key] += (
+                    counts.get(key, 0)
+                    if key != "ground_truth" and key != "predicted"
+                    else (len(gt_boxes) if key == "ground_truth" else len(pred_boxes))
+                )
             per_sample.append(
                 {
                     "sample_index": sample_index,
@@ -216,7 +256,9 @@ def main() -> None:
                     **counts,
                     "confidence": round(float(result["confidence"]), 6),
                     "severity": result["severity"],
-                    "affected_area_percent": round(float(result["measurement"]["affected_area_percent"]), 6),
+                    "affected_area_percent": round(
+                        float(result["measurement"]["affected_area_percent"]), 6
+                    ),
                     "mask": str(Path(result["mask"]).relative_to(ROOT)),
                     "overlay": str(Path(result["overlay"]).relative_to(ROOT)),
                 }
@@ -241,7 +283,9 @@ def main() -> None:
                 )
             for _ in range(FRAMES_PER_SAMPLE):
                 frame_number += 1
-                frame = render_frame(image_path, gt_boxes, pred_boxes, matches, result, frame_number, frame_count)
+                frame = render_frame(
+                    image_path, gt_boxes, pred_boxes, matches, result, frame_number, frame_count
+                )
                 if first_frame is None:
                     first_frame = frame.copy()
                 writer.write(frame)
@@ -314,7 +358,17 @@ def main() -> None:
         ],
     }
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"video": str(VIDEO_PATH), "poster": str(POSTER_PATH), "summary": str(SUMMARY_PATH), "aggregate": summary["aggregate"]}, indent=2))
+    print(
+        json.dumps(
+            {
+                "video": str(VIDEO_PATH),
+                "poster": str(POSTER_PATH),
+                "summary": str(SUMMARY_PATH),
+                "aggregate": summary["aggregate"],
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

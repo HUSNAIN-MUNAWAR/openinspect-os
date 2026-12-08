@@ -32,7 +32,9 @@ def concrete_background(width: int, height: int, seed: int) -> np.ndarray:
     return img
 
 
-def draw_crack(image: np.ndarray, mask: np.ndarray, points: list[tuple[int, int]], width: int) -> None:
+def draw_crack(
+    image: np.ndarray, mask: np.ndarray, points: list[tuple[int, int]], width: int
+) -> None:
     for a, b in zip(points, points[1:]):
         cv2.line(image, a, b, (28, 28, 28), width, cv2.LINE_AA)
         cv2.line(mask, a, b, 255, width, cv2.LINE_AA)
@@ -41,11 +43,11 @@ def draw_crack(image: np.ndarray, mask: np.ndarray, points: list[tuple[int, int]
 
 
 def generate_structural() -> list[dict]:
-    records = []
+    records: list[dict] = []
     for i in range(8):
         width, height = 960, 540
         image = concrete_background(width, height, 100 + i)
-        mask = np.zeros((height, width), dtype=np.uint8)
+        mask: np.ndarray = np.zeros((height, width), dtype=np.uint8)
         rng = random.Random(1000 + i)
         x, y = 80 + i * 4, 90 + (i % 3) * 40
         points = [(x, y)]
@@ -56,7 +58,11 @@ def generate_structural() -> list[dict]:
         crack_width = 2 + (i % 4)
         draw_crack(image, mask, points, crack_width)
         if i in {2, 5, 7}:
-            branch = [points[3], (points[3][0] + 45, points[3][1] - 80), (points[3][0] + 80, points[3][1] - 140)]
+            branch = [
+                points[3],
+                (points[3][0] + 45, points[3][1] - 80),
+                (points[3][0] + 80, points[3][1] - 140),
+            ]
             draw_crack(image, mask, branch, max(2, crack_width - 1))
         if i == 6:
             cv2.rectangle(image, (700, 90), (820, 190), (90, 90, 90), -1)
@@ -66,31 +72,40 @@ def generate_structural() -> list[dict]:
         mask_path = DATA / "ground_truth" / f"structural_{i:02d}_mask.png"
         cv2.imwrite(str(image_path), image)
         cv2.imwrite(str(mask_path), mask)
-        records.append({"image": str(image_path.relative_to(ROOT)), "mask": str(mask_path.relative_to(ROOT)), "simulated_defect": True, "mm_per_pixel": 0.12 if i in {0, 1, 2} else None})
+        records.append(
+            {
+                "image": str(image_path.relative_to(ROOT)),
+                "mask": str(mask_path.relative_to(ROOT)),
+                "simulated_defect": True,
+                "mm_per_pixel": 0.12 if i in {0, 1, 2} else None,
+            }
+        )
     return records
 
 
 def underwater_background(width: int, height: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     y = np.linspace(0, 1, height)[:, None]
-    base = np.zeros((height, width, 3), np.float32)
+    base: np.ndarray = np.zeros((height, width, 3), np.float32)
     base[..., 0] = 100 + 60 * (1 - y)
     base[..., 1] = 90 + 55 * (1 - y)
     base[..., 2] = 35 + 20 * (1 - y)
     noise = rng.normal(0, 10, base.shape).astype(np.float32)
     image = np.clip(base + noise, 0, 255).astype(np.uint8)
     for _ in range(120):
-        x = int(rng.integers(0, width)); yy = int(rng.integers(0, height)); r = int(rng.integers(1, 4))
+        x = int(rng.integers(0, width))
+        yy = int(rng.integers(0, height))
+        r = int(rng.integers(1, 4))
         cv2.circle(image, (x, yy), r, (145, 160, 115), -1)
     return cv2.GaussianBlur(image, (5, 5), 0)
 
 
 def generate_pipeline() -> list[dict]:
-    records = []
+    records: list[dict] = []
     width, height = 960, 540
     for i in range(12):
         image = underwater_background(width, height, 200 + i)
-        mask = np.zeros((height, width), dtype=np.uint8)
+        mask: np.ndarray = np.zeros((height, width), dtype=np.uint8)
         offset = int(18 * math.sin(i / 2))
         p1 = (-40, 340 + offset)
         p2 = (1000, 245 + offset)
@@ -107,7 +122,14 @@ def generate_pipeline() -> list[dict]:
         mask_path = DATA / "ground_truth" / f"pipeline_{i:02d}_mask.png"
         cv2.imwrite(str(image_path), image)
         cv2.imwrite(str(mask_path), mask)
-        records.append({"image": str(image_path.relative_to(ROOT)), "mask": str(mask_path.relative_to(ROOT)), "timestamp_s": i * 0.5, "simulated_scene": True})
+        records.append(
+            {
+                "image": str(image_path.relative_to(ROOT)),
+                "mask": str(mask_path.relative_to(ROOT)),
+                "timestamp_s": i * 0.5,
+                "simulated_scene": True,
+            }
+        )
     return records
 
 
@@ -123,7 +145,7 @@ def generate_sonar() -> str:
             center = 52 + int(5 * math.sin(frame / 4))
             values = rng.normal(12, 2.5, bins)
             for b in range(bins):
-                values[b] += 85 * math.exp(-((b - center) ** 2) / (2 * 3.3 ** 2))
+                values[b] += 85 * math.exp(-((b - center) ** 2) / (2 * 3.3**2))
             row = {"timestamp_s": round(frame * 0.25, 3)}
             row.update({f"bin_{i:03d}": round(float(values[i]), 3) for i in range(bins)})
             writer.writerow(row)
@@ -133,11 +155,20 @@ def generate_sonar() -> str:
 def generate_navigation() -> str:
     path = DATA / "navigation" / "pipeline_navigation.csv"
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["timestamp_s", "latitude", "longitude", "depth_m"])
+        writer = csv.DictWriter(
+            handle, fieldnames=["timestamp_s", "latitude", "longitude", "depth_m"]
+        )
         writer.writeheader()
         lat, lon = 25.9212, 51.5102
         for i in range(24):
-            writer.writerow({"timestamp_s": i * 0.25, "latitude": lat + i * 0.000006, "longitude": lon + i * 0.000011, "depth_m": 7.5 + 0.15 * math.sin(i / 3)})
+            writer.writerow(
+                {
+                    "timestamp_s": i * 0.25,
+                    "latitude": lat + i * 0.000006,
+                    "longitude": lon + i * 0.000011,
+                    "depth_m": 7.5 + 0.15 * math.sin(i / 3),
+                }
+            )
     return str(path.relative_to(ROOT))
 
 
@@ -162,7 +193,17 @@ def main() -> None:
         ],
     }
     (DATA / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    print(json.dumps({"structural_images": len(structural), "pipeline_images": len(pipeline), "sonar": sonar, "navigation": navigation}, indent=2))
+    print(
+        json.dumps(
+            {
+                "structural_images": len(structural),
+                "pipeline_images": len(pipeline),
+                "sonar": sonar,
+                "navigation": navigation,
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -12,9 +12,19 @@ class CoverageSegment:
     reason: str
 
 
-def calculate_linear_coverage(mission_distance_m: float, observations: list[tuple[float, float]], segment_length_m: float = 5.0, visibility_threshold: float = 0.22) -> dict:
+def calculate_linear_coverage(
+    mission_distance_m: float,
+    observations: list[tuple[float, float]],
+    segment_length_m: float = 5.0,
+    visibility_threshold: float = 0.22,
+) -> dict:
     if mission_distance_m <= 0:
-        return {"coverage_percent": 0.0, "segments": [], "missing_segments": 0, "low_confidence_segments": 0}
+        return {
+            "coverage_percent": 0.0,
+            "segments": [],
+            "missing_segments": 0,
+            "low_confidence_segments": 0,
+        }
     segments: list[CoverageSegment] = []
     position = 0.0
     while position < mission_distance_m:

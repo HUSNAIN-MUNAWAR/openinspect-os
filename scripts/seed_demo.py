@@ -20,9 +20,15 @@ OBJECT_ROOT = OUTPUT / "object-store"
 def make_video() -> str:
     images = sorted((ROOT / "datasets/project-owned/pipeline").glob("*.png"))
     first = cv2.imread(str(images[0]))
+    if first is None:
+        raise RuntimeError(f"unable to read demo image: {images[0]}")
     target = OUTPUT / "pipeline_evidence.mp4"
+    fourcc = getattr(cv2, "VideoWriter_fourcc")(*"mp4v")
     writer = cv2.VideoWriter(
-        str(target), cv2.VideoWriter_fourcc(*"mp4v"), 4.0, (first.shape[1], first.shape[0])
+        str(target),
+        fourcc,
+        4.0,
+        (first.shape[1], first.shape[0]),
     )
     for path in images:
         writer.write(cv2.imread(str(path)))
@@ -200,7 +206,9 @@ def main() -> None:
         print("STAGE structural-processing", flush=True)
         structural_outputs = []
         structural_dir = OBJECT_ROOT / org.id / structural_mission.id
-        for source in sorted((ROOT / "datasets/project-owned/structural").glob("structural_0[0-2].png")):
+        for source in sorted(
+            (ROOT / "datasets/project-owned/structural").glob("structural_0[0-2].png")
+        ):
             target, digest = copy_upload(source, structural_dir / "uploads")
             db.add(
                 Upload(
@@ -241,14 +249,23 @@ def main() -> None:
         structural_mission.coverage_percent = 100.0
         structural_mission.status = "processed"
         structural_mission.completed_at = datetime.now(timezone.utc)
-        record(db, org.id, "mission.processed", "mission", structural_mission.id, {"coverage_percent": 100.0})
+        record(
+            db,
+            org.id,
+            "mission.processed",
+            "mission",
+            structural_mission.id,
+            {"coverage_percent": 100.0},
+        )
         db.commit()
 
         print("STAGE pipeline-processing", flush=True)
         pipeline_outputs = []
         visibility_observations: list[tuple[float, float]] = []
         pipeline_dir = OBJECT_ROOT / org.id / pipeline_mission.id
-        for index, source in enumerate(sorted((ROOT / "datasets/project-owned/pipeline").glob("pipeline_*.png"))):
+        for index, source in enumerate(
+            sorted((ROOT / "datasets/project-owned/pipeline").glob("pipeline_*.png"))
+        ):
             target, digest = copy_upload(source, pipeline_dir / "uploads")
             db.add(
                 Upload(
@@ -281,7 +298,14 @@ def main() -> None:
             )
             db.add(finding)
             db.flush()
-            record(db, org.id, "finding.generated", "finding", finding.id, {"confidence": result["confidence"], "provenance": finding.provenance})
+            record(
+                db,
+                org.id,
+                "finding.generated",
+                "finding",
+                finding.id,
+                {"confidence": result["confidence"], "provenance": finding.provenance},
+            )
 
         for media_type, source in [
             ("sonar", ROOT / "datasets/project-owned/sonar/pipeline_sonar.csv"),
@@ -302,7 +326,10 @@ def main() -> None:
             )
             if media_type == "sonar":
                 pipeline_outputs.append(
-                    {"source": str(target), "sonar_detections": [asdict(x) for x in detect_sonar_pipeline(target)]}
+                    {
+                        "source": str(target),
+                        "sonar_detections": [asdict(x) for x in detect_sonar_pipeline(target)],
+                    }
                 )
 
         coverage = calculate_linear_coverage(60.0, visibility_observations)
@@ -310,12 +337,21 @@ def main() -> None:
         pipeline_mission.summary_json = {"coverage": coverage, "distance_m": 60.0}
         pipeline_mission.status = "processed"
         pipeline_mission.completed_at = datetime.now(timezone.utc)
-        record(db, org.id, "mission.processed", "mission", pipeline_mission.id, {"coverage_percent": coverage["coverage_percent"]})
+        record(
+            db,
+            org.id,
+            "mission.processed",
+            "mission",
+            pipeline_mission.id,
+            {"coverage_percent": coverage["coverage_percent"]},
+        )
         db.commit()
 
         print("STAGE review-maintenance", flush=True)
         structural_finding = db.scalar(
-            select(Finding).where(Finding.mission_id == structural_mission.id).order_by(Finding.created_at)
+            select(Finding)
+            .where(Finding.mission_id == structural_mission.id)
+            .order_by(Finding.created_at)
         )
         structural_finding.status = "human_confirmed"
         structural_finding.provenance = "human_confirmed_finding"
@@ -337,8 +373,17 @@ def main() -> None:
         )
         db.add_all([review, work_order])
         db.flush()
-        record(db, org.id, "finding.reviewed", "finding", structural_finding.id, {"decision": "accept"})
-        record(db, org.id, "work_order.created", "work_order", work_order.id, {"finding_id": structural_finding.id})
+        record(
+            db, org.id, "finding.reviewed", "finding", structural_finding.id, {"decision": "accept"}
+        )
+        record(
+            db,
+            org.id,
+            "work_order.created",
+            "work_order",
+            work_order.id,
+            {"finding_id": structural_finding.id},
+        )
 
         model_a = ModelVersion(
             organization_id=org.id,
@@ -346,8 +391,16 @@ def main() -> None:
             version="0.1.0",
             task="crack_segmentation",
             framework="OpenCV + scikit-image",
-            metrics_json={k: performance["structural"][k] for k in ["precision", "recall", "iou", "f1", "cpu_latency_ms_mean"]},
-            release_gate_json={"minimum_critical_recall": 0.90, "maximum_cpu_latency_ms": 150, "require_model_card": True, "require_failure_analysis": True},
+            metrics_json={
+                k: performance["structural"][k]
+                for k in ["precision", "recall", "iou", "f1", "cpu_latency_ms_mean"]
+            },
+            release_gate_json={
+                "minimum_critical_recall": 0.90,
+                "maximum_cpu_latency_ms": 150,
+                "require_model_card": True,
+                "require_failure_analysis": True,
+            },
             model_card_path="ml/model-cards/structural-classical-cv.md",
         )
         model_b = ModelVersion(
@@ -356,14 +409,43 @@ def main() -> None:
             version="0.1.0",
             task="pipeline_segmentation",
             framework="OpenCV",
-            metrics_json={k: performance["pipeline"][k] for k in ["precision", "recall", "iou", "f1", "cpu_latency_ms_mean", "mean_visibility"]},
-            release_gate_json={"minimum_critical_recall": 0.90, "maximum_cpu_latency_ms": 150, "require_model_card": True, "require_failure_analysis": True},
+            metrics_json={
+                k: performance["pipeline"][k]
+                for k in [
+                    "precision",
+                    "recall",
+                    "iou",
+                    "f1",
+                    "cpu_latency_ms_mean",
+                    "mean_visibility",
+                ]
+            },
+            release_gate_json={
+                "minimum_critical_recall": 0.90,
+                "maximum_cpu_latency_ms": 150,
+                "require_model_card": True,
+                "require_failure_analysis": True,
+            },
             model_card_path="ml/model-cards/underwater-pipeline-cv.md",
         )
         db.add_all([model_a, model_b])
         db.flush()
-        record(db, org.id, "model.registered", "model_version", model_a.id, {"version": model_a.version})
-        record(db, org.id, "model.registered", "model_version", model_b.id, {"version": model_b.version})
+        record(
+            db,
+            org.id,
+            "model.registered",
+            "model_version",
+            model_a.id,
+            {"version": model_a.version},
+        )
+        record(
+            db,
+            org.id,
+            "model.registered",
+            "model_version",
+            model_b.id,
+            {"version": model_b.version},
+        )
 
         device = EdgeDevice(
             organization_id=org.id,
@@ -389,7 +471,14 @@ def main() -> None:
             checksum=checksum,
         )
         db.add(sync)
-        record(db, org.id, "edge.sync.accepted", "sync_event", sync.id, {"device_id": device.id, "sequence": 1})
+        record(
+            db,
+            org.id,
+            "edge.sync.accepted",
+            "sync_event",
+            sync.id,
+            {"device_id": device.id, "sequence": 1},
+        )
         db.commit()
 
         print("STAGE reports", flush=True)
@@ -400,7 +489,9 @@ def main() -> None:
         ]:
             findings = db.scalars(select(Finding).where(Finding.mission_id == mission.id)).all()
             audit = db.scalars(
-                select(AuditEvent).where(AuditEvent.entity_id == mission.id).order_by(AuditEvent.created_at)
+                select(AuditEvent)
+                .where(AuditEvent.entity_id == mission.id)
+                .order_by(AuditEvent.created_at)
             ).all()
             report_data = {
                 "mission": mission.name,
@@ -423,7 +514,11 @@ def main() -> None:
                     for f in findings
                 ],
                 "audit": [
-                    {"timestamp": e.created_at.isoformat(), "action": e.action, "actor": e.actor_id or "system"}
+                    {
+                        "timestamp": e.created_at.isoformat(),
+                        "action": e.action,
+                        "actor": e.actor_id or "system",
+                    }
                     for e in audit
                 ],
                 "sign_off": "Generated report - inspector digital sign-off pending",
@@ -440,11 +535,28 @@ def main() -> None:
             )
             db.add(report)
             db.flush()
-            record(db, org.id, "report.generated", "report", report.id, {"mission_id": mission.id, "checksum": digest})
-            reports.append({"id": report.id, "mission_id": mission.id, "report_type": report_type, "object_path": str(path), "checksum": digest})
+            record(
+                db,
+                org.id,
+                "report.generated",
+                "report",
+                report.id,
+                {"mission_id": mission.id, "checksum": digest},
+            )
+            reports.append(
+                {
+                    "id": report.id,
+                    "mission_id": mission.id,
+                    "report_type": report_type,
+                    "object_path": str(path),
+                    "checksum": digest,
+                }
+            )
         db.commit()
 
-        findings_count = db.scalar(select(Finding).count()) if False else len(db.scalars(select(Finding)).all())
+        findings_count = (
+            db.scalar(select(Finding).count()) if False else len(db.scalars(select(Finding)).all())
+        )
         audit_count = len(db.scalars(select(AuditEvent)).all())
         dashboard = {
             "organization": {"id": org.id, "name": org.name},
@@ -452,22 +564,90 @@ def main() -> None:
             "assets": 4,
             "active_missions": 2,
             "critical_findings": 0,
-            "coverage_percent": (structural_mission.coverage_percent + pipeline_mission.coverage_percent) / 2,
+            "coverage_percent": (
+                structural_mission.coverage_percent + pipeline_mission.coverage_percent
+            )
+            / 2,
             "work_order_backlog": 1,
-            "device_status": [{"name": device.name, "status": device.status, "software_version": device.software_version}],
-            "model_status": [{"name": model_a.name, "version": model_a.version, "status": model_a.status}, {"name": model_b.name, "version": model_b.version, "status": model_b.status}],
+            "device_status": [
+                {
+                    "name": device.name,
+                    "status": device.status,
+                    "software_version": device.software_version,
+                }
+            ],
+            "model_status": [
+                {"name": model_a.name, "version": model_a.version, "status": model_a.status},
+                {"name": model_b.name, "version": model_b.version, "status": model_b.status},
+            ],
             "risk_trend": [42, 40, 38, 35, 33, 31],
         }
         summary = {
             "organization": {"id": org.id, "name": org.name},
-            "facilities": [{"id": bridge.id, "name": bridge.name, "country": bridge.country}, {"id": offshore.id, "name": offshore.name, "country": offshore.country}],
-            "assets": [{"id": concrete.id, "name": concrete.name, "asset_type": concrete.asset_type}, {"id": pipeline.id, "name": pipeline.name, "asset_type": pipeline.asset_type}],
-            "missions": [{"id": structural_mission.id, "name": structural_mission.name, "mission_type": structural_mission.mission_type, "coverage_percent": structural_mission.coverage_percent}, {"id": pipeline_mission.id, "name": pipeline_mission.name, "mission_type": pipeline_mission.mission_type, "coverage_percent": pipeline_mission.coverage_percent}],
-            "processing": {"structural": {"outputs": structural_outputs, "coverage_percent": structural_mission.coverage_percent}, "pipeline": {"outputs": pipeline_outputs, "coverage_percent": pipeline_mission.coverage_percent}},
-            "review": {"id": review.id, "finding_id": review.finding_id, "decision": review.decision, "finding_status": structural_finding.status},
-            "work_order": {"id": work_order.id, "finding_id": work_order.finding_id, "title": work_order.title, "priority": work_order.priority, "status": work_order.status},
-            "models": [{"id": model_a.id, "name": model_a.name, "version": model_a.version, "status": model_a.status}, {"id": model_b.id, "name": model_b.name, "version": model_b.version, "status": model_b.status}],
-            "edge": {"device": {"id": device.id, "name": device.name, "status": device.status}, "sync": {"status": "accepted", "event_id": sync.id}, "duplicate_replay": {"status": "duplicate", "event_id": sync.id}},
+            "facilities": [
+                {"id": bridge.id, "name": bridge.name, "country": bridge.country},
+                {"id": offshore.id, "name": offshore.name, "country": offshore.country},
+            ],
+            "assets": [
+                {"id": concrete.id, "name": concrete.name, "asset_type": concrete.asset_type},
+                {"id": pipeline.id, "name": pipeline.name, "asset_type": pipeline.asset_type},
+            ],
+            "missions": [
+                {
+                    "id": structural_mission.id,
+                    "name": structural_mission.name,
+                    "mission_type": structural_mission.mission_type,
+                    "coverage_percent": structural_mission.coverage_percent,
+                },
+                {
+                    "id": pipeline_mission.id,
+                    "name": pipeline_mission.name,
+                    "mission_type": pipeline_mission.mission_type,
+                    "coverage_percent": pipeline_mission.coverage_percent,
+                },
+            ],
+            "processing": {
+                "structural": {
+                    "outputs": structural_outputs,
+                    "coverage_percent": structural_mission.coverage_percent,
+                },
+                "pipeline": {
+                    "outputs": pipeline_outputs,
+                    "coverage_percent": pipeline_mission.coverage_percent,
+                },
+            },
+            "review": {
+                "id": review.id,
+                "finding_id": review.finding_id,
+                "decision": review.decision,
+                "finding_status": structural_finding.status,
+            },
+            "work_order": {
+                "id": work_order.id,
+                "finding_id": work_order.finding_id,
+                "title": work_order.title,
+                "priority": work_order.priority,
+                "status": work_order.status,
+            },
+            "models": [
+                {
+                    "id": model_a.id,
+                    "name": model_a.name,
+                    "version": model_a.version,
+                    "status": model_a.status,
+                },
+                {
+                    "id": model_b.id,
+                    "name": model_b.name,
+                    "version": model_b.version,
+                    "status": model_b.status,
+                },
+            ],
+            "edge": {
+                "device": {"id": device.id, "name": device.name, "status": device.status},
+                "sync": {"status": "accepted", "event_id": sync.id},
+                "duplicate_replay": {"status": "duplicate", "event_id": sync.id},
+            },
             "dashboard": dashboard,
             "findings_count": findings_count,
             "audit_event_count": audit_count,

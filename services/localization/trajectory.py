@@ -18,7 +18,14 @@ def read_navigation_csv(path: str | Path) -> list[GPSPoint]:
     points: list[GPSPoint] = []
     with Path(path).open(newline="") as handle:
         for row in csv.DictReader(handle):
-            points.append(GPSPoint(float(row["timestamp_s"]), float(row["latitude"]), float(row["longitude"]), float(row.get("depth_m", 0.0))))
+            points.append(
+                GPSPoint(
+                    float(row["timestamp_s"]),
+                    float(row["latitude"]),
+                    float(row["longitude"]),
+                    float(row.get("depth_m", 0.0)),
+                )
+            )
     return points
 
 
@@ -32,4 +39,8 @@ def haversine_m(a: GPSPoint, b: GPSPoint) -> float:
 
 def summarize_trajectory(points: list[GPSPoint]) -> dict:
     distance = sum(haversine_m(a, b) for a, b in zip(points, points[1:]))
-    return {"points": [asdict(p) for p in points], "distance_m": distance, "duration_s": (points[-1].timestamp_s - points[0].timestamp_s) if len(points) > 1 else 0.0}
+    return {
+        "points": [asdict(p) for p in points],
+        "distance_m": distance,
+        "duration_s": (points[-1].timestamp_s - points[0].timestamp_s) if len(points) > 1 else 0.0,
+    }

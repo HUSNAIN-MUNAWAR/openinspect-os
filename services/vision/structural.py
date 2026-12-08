@@ -34,7 +34,9 @@ class StructuralResult:
 
 def _surface_mask(gray: np.ndarray) -> np.ndarray:
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
-    blackhat = cv2.morphologyEx(blur, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    blackhat = cv2.morphologyEx(
+        blur, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    )
     _, mask = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
@@ -63,11 +65,22 @@ def _measure(mask: np.ndarray, mm_per_pixel: float | None) -> CrackMeasurement:
     calibrated_length = pixel_length * mm_per_pixel if mm_per_pixel else None
     calibrated_width = mean_width * mm_per_pixel if mm_per_pixel else None
     uncertainty = 8.0 if mm_per_pixel else 20.0
-    return CrackMeasurement(pixel_length, mean_width, max_width, density, affected, calibrated_length, calibrated_width, uncertainty)
+    return CrackMeasurement(
+        pixel_length,
+        mean_width,
+        max_width,
+        density,
+        affected,
+        calibrated_length,
+        calibrated_width,
+        uncertainty,
+    )
 
 
 def _severity(m: CrackMeasurement) -> str:
-    width = m.calibrated_mean_width_mm if m.calibrated_mean_width_mm is not None else m.mean_width_px
+    width = (
+        m.calibrated_mean_width_mm if m.calibrated_mean_width_mm is not None else m.mean_width_px
+    )
     if m.calibrated_mean_width_mm is not None:
         if width >= 1.0 or m.affected_area_percent >= 2.5:
             return "critical"
@@ -83,20 +96,34 @@ def _severity(m: CrackMeasurement) -> str:
     return "low-relative"
 
 
-def analyze_structural_image(image: np.ndarray, mm_per_pixel: float | None = None) -> StructuralResult:
+def analyze_structural_image(
+    image: np.ndarray, mm_per_pixel: float | None = None
+) -> StructuralResult:
     quality = assess_quality(image)
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     mask = _surface_mask(gray)
     measurement = _measure(mask, mm_per_pixel)
-    contrast_signal = float(np.mean(cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, np.ones((9, 9), np.uint8))[mask > 0])) if np.any(mask) else 0.0
-    confidence = float(np.clip((contrast_signal / 55.0) * min(1.0, measurement.pixel_length / 120.0), 0.0, 0.99))
+    contrast_signal = (
+        float(
+            np.mean(cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, np.ones((9, 9), np.uint8))[mask > 0])
+        )
+        if np.any(mask)
+        else 0.0
+    )
+    confidence = float(
+        np.clip((contrast_signal / 55.0) * min(1.0, measurement.pixel_length / 120.0), 0.0, 0.99)
+    )
     overlay = image.copy()
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(overlay, contours, -1, (0, 0, 255), 2)
-    return StructuralResult(mask, overlay, confidence, _severity(measurement), measurement, asdict(quality))
+    return StructuralResult(
+        mask, overlay, confidence, _severity(measurement), measurement, asdict(quality)
+    )
 
 
-def analyze_file(path: str | Path, output_dir: str | Path, mm_per_pixel: float | None = None) -> dict:
+def analyze_file(
+    path: str | Path, output_dir: str | Path, mm_per_pixel: float | None = None
+) -> dict:
     path = Path(path)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

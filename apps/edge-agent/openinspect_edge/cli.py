@@ -19,6 +19,7 @@ def main() -> None:
         print(json.dumps(agent.ingest(args.image, args.mission_type), indent=2))
     else:
         from dataclasses import asdict
+
         print(json.dumps(asdict(agent.health()), indent=2))
 
 

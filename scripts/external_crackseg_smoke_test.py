@@ -33,10 +33,12 @@ class SampleResult:
     affected_area_percent: float
 
 
-def _font(size: int, bold: bool = False) -> ImageFont.ImageFont:
+def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = [
         "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        if bold
+        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ]
     for candidate in candidates:
         try:
@@ -103,7 +105,12 @@ def predicted_boxes(mask_path: Path) -> list[tuple[int, int, int, int]]:
     return [(x1, y1, x2, y2) for x1, y1, x2, y2, _ in candidates[:8]]
 
 
-def draw_panel(image_path: Path, gt: list[tuple[int, int, int, int]], pred: list[tuple[int, int, int, int]], result: dict) -> Image.Image:
+def draw_panel(
+    image_path: Path,
+    gt: list[tuple[int, int, int, int]],
+    pred: list[tuple[int, int, int, int]],
+    result: dict,
+) -> Image.Image:
     image = Image.open(image_path).convert("RGB")
     image.thumbnail((520, 360))
     original_w, original_h = Image.open(image_path).size
@@ -116,13 +123,22 @@ def draw_panel(image_path: Path, gt: list[tuple[int, int, int, int]], pred: list
     body_font = _font(13)
     small_font = _font(11)
     draw.text((20, 18), image_path.name, fill="#eaf1f4", font=title_font)
-    draw.text((20, 42), "External Crack-Seg sample - green: dataset label, red: OpenInspect candidate", fill="#8ea0a8", font=small_font)
+    draw.text(
+        (20, 42),
+        "External Crack-Seg sample - green: dataset label, red: OpenInspect candidate",
+        fill="#8ea0a8",
+        font=small_font,
+    )
     for box in gt:
         x1, y1, x2, y2 = box
-        draw.rectangle((20 + x1 * sx, 66 + y1 * sy, 20 + x2 * sx, 66 + y2 * sy), outline="#70d69a", width=3)
+        draw.rectangle(
+            (20 + x1 * sx, 66 + y1 * sy, 20 + x2 * sx, 66 + y2 * sy), outline="#70d69a", width=3
+        )
     for box in pred:
         x1, y1, x2, y2 = box
-        draw.rectangle((20 + x1 * sx, 66 + y1 * sy, 20 + x2 * sx, 66 + y2 * sy), outline="#ff625d", width=3)
+        draw.rectangle(
+            (20 + x1 * sx, 66 + y1 * sy, 20 + x2 * sx, 66 + y2 * sy), outline="#ff625d", width=3
+        )
     y = 66 + image.height + 18
     measurement = result["measurement"]
     lines = [
@@ -172,8 +188,18 @@ def main() -> None:
 
     board = Image.new("RGB", (1120, 980), "#071013")
     draw = ImageDraw.Draw(board)
-    draw.text((30, 24), "OpenInspect OS External Crack-Seg Smoke Test", fill="#eaf1f4", font=_font(28, True))
-    draw.text((30, 58), "Green boxes are dataset labels. Red boxes are OpenInspect mask-derived candidate regions. This is a qualitative smoke test, not a benchmark claim.", fill="#8ea0a8", font=_font(14))
+    draw.text(
+        (30, 24),
+        "OpenInspect OS External Crack-Seg Smoke Test",
+        fill="#eaf1f4",
+        font=_font(28, True),
+    )
+    draw.text(
+        (30, 58),
+        "Green boxes are dataset labels. Red boxes are OpenInspect mask-derived candidate regions. This is a qualitative smoke test, not a benchmark claim.",
+        fill="#8ea0a8",
+        font=_font(14),
+    )
     for idx, panel in enumerate(panels):
         x = 0 if idx % 2 == 0 else 560
         y = 96 if idx < 2 else 540
@@ -181,7 +207,16 @@ def main() -> None:
     SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     board.save(SCREENSHOT_PATH, quality=94)
     SUMMARY_PATH.write_text(json.dumps([asdict(r) for r in results], indent=2))
-    print(json.dumps({"screenshot": str(SCREENSHOT_PATH), "summary": str(SUMMARY_PATH), "samples": len(results)}, indent=2))
+    print(
+        json.dumps(
+            {
+                "screenshot": str(SCREENSHOT_PATH),
+                "summary": str(SUMMARY_PATH),
+                "samples": len(results),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

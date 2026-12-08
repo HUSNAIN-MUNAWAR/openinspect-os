@@ -25,7 +25,11 @@ class OpenInspectClient:
     def upload(self, mission_id: str, path: str | Path, media_type: str) -> dict:
         path = Path(path)
         with path.open("rb") as handle:
-            response = self.client.post(f"/missions/{mission_id}/uploads", params={"media_type": media_type}, files={"file": (path.name, handle)})
+            response = self.client.post(
+                f"/missions/{mission_id}/uploads",
+                params={"media_type": media_type},
+                files={"file": (path.name, handle)},
+            )
         return response.raise_for_status().json()
 
     def process(self, mission_id: str) -> dict:

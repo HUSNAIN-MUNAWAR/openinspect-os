@@ -3,7 +3,9 @@ from __future__ import annotations
 from bisect import bisect_left
 
 
-def align_timestamps(primary: list[float], secondary: list[float], tolerance_s: float = 0.25) -> list[tuple[int, int, float]]:
+def align_timestamps(
+    primary: list[float], secondary: list[float], tolerance_s: float = 0.25
+) -> list[tuple[int, int, float]]:
     matches: list[tuple[int, int, float]] = []
     if not secondary:
         return matches

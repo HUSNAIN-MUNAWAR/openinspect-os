@@ -18,10 +18,18 @@ class Settings(BaseSettings):
         if self.env.lower() not in {"production", "prod"}:
             return
         secret = self.jwt_secret.strip()
-        if not secret or secret == "development-only-change-me-32-bytes-minimum" or len(secret) < 32:
-            raise ValueError("OPENINSPECT_JWT_SECRET must be a unique value of at least 32 characters in production")
+        if (
+            not secret
+            or secret == "development-only-change-me-32-bytes-minimum"
+            or len(secret) < 32
+        ):
+            raise ValueError(
+                "OPENINSPECT_JWT_SECRET must be a unique value of at least 32 characters in production"
+            )
         if not 1 <= self.access_token_minutes <= 60:
-            raise ValueError("OPENINSPECT_ACCESS_TOKEN_MINUTES must be between 1 and 60 in production")
+            raise ValueError(
+                "OPENINSPECT_ACCESS_TOKEN_MINUTES must be between 1 and 60 in production"
+            )
         origins = {origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()}
         if not origins or "*" in origins:
             raise ValueError("OPENINSPECT_ALLOWED_ORIGINS must list explicit origins in production")
