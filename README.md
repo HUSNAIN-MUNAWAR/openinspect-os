@@ -286,6 +286,8 @@ npm test
 npm run build
 ```
 
+Current Windows revalidation (2026-12-10): the dependency-free Node navigation test passes and the refreshed production lockfile reports zero audit vulnerabilities. A clean `npm ci --ignore-scripts --no-audit --fund=false --prefer-offline` stalled for more than five minutes under Node 24/npm 11 and was terminated; `tsc` was unavailable afterward. The refreshed frontend typecheck, Vitest suite, Next production build, browser run, and hosted CI remain unqualified until a clean dependency environment completes.
+
 Docker:
 
 ```bash
