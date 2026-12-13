@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
+from hashlib import sha256
 from pathlib import Path
 import json
 import os
@@ -17,6 +18,12 @@ class SyncEnvelope:
     payload: dict
     created_at: float
     checksum: str
+
+
+def checksum_payload(payload: dict) -> str:
+    """Return the canonical checksum used for a synchronized payload."""
+    encoded = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    return sha256(encoded).hexdigest()
 
 
 class OfflineQueue:

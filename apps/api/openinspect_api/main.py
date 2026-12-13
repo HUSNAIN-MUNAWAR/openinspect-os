@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
+import hmac
 import mimetypes
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -57,6 +58,7 @@ from .security import (
 from services.localization.coverage import calculate_linear_coverage
 from services.reporting.pdf import generate_mission_report
 from services.sonar.processing import detect_pipeline as detect_sonar_pipeline
+from services.synchronization.edge_sync import checksum_payload
 from services.vision.structural import analyze_file as analyze_structural_file
 from services.vision.underwater import analyze_file as analyze_underwater_file
 
@@ -128,11 +130,13 @@ def create_organization(payload: OrganizationCreate, db: Session = Depends(get_d
 
 
 @app.get("/organizations")
-def list_organizations(db: Session = Depends(get_db)) -> list[dict]:
-    return [
-        {"id": x.id, "name": x.name, "created_at": x.created_at}
-        for x in db.scalars(select(Organization).order_by(Organization.name)).all()
-    ]
+def list_organizations(
+    db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+) -> list[dict]:
+    org = db.get(Organization, current_user.organization_id)
+    if not org:
+        raise HTTPException(403, "authenticated organization no longer exists")
+    return [{"id": x.id, "name": x.name, "created_at": x.created_at} for x in [org]]
 
 
 @app.post("/auth/register")
@@ -787,6 +791,11 @@ def sync_edge(
     org: Organization = Depends(resolve_org),
 ) -> dict:
     device = scoped_get(db, EdgeDevice, device_id, org.id)
+    if payload.edge_device_id != device.id:
+        raise HTTPException(400, "payload edge_device_id must match the route device")
+    expected_checksum = checksum_payload(payload.payload)
+    if not hmac.compare_digest(payload.checksum, expected_checksum):
+        raise HTTPException(400, "sync payload checksum mismatch")
     existing = db.scalar(select(SyncEvent).where(SyncEvent.id == payload.event_id))
     if existing:
         return {"status": "duplicate", "event_id": existing.id}

@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
-from hashlib import sha256
 from pathlib import Path
-import json
 
-from services.synchronization.edge_sync import OfflineQueue
+from services.synchronization.edge_sync import OfflineQueue, checksum_payload
 from services.vision.structural import analyze_file as analyze_structural
 from services.vision.underwater import analyze_file as analyze_pipeline
 
@@ -34,8 +32,9 @@ class EdgeAgent:
             result = analyze_pipeline(image_path, output_dir)
         else:
             raise ValueError("mission_type must be structural or pipeline")
-        digest = sha256(json.dumps(result, sort_keys=True, default=str).encode()).hexdigest()
-        envelope = self.queue.enqueue({"mission_type": mission_type, "result": result}, digest)
+        payload = {"mission_type": mission_type, "result": result}
+        digest = checksum_payload(payload)
+        envelope = self.queue.enqueue(payload, digest)
         return {"envelope": asdict(envelope), "result": result}
 
     def health(self) -> DeviceHealth:

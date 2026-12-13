@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 
 from openinspect_api.database import Base, get_db
 from openinspect_api.main import app
+from services.synchronization.edge_sync import checksum_payload
 
 
 def _register(client: TestClient, name: str, email: str) -> tuple[dict, str]:
@@ -64,5 +65,58 @@ def test_operational_routes_require_bearer_and_bind_tenant(tmp_path) -> None:
             },
         )
         assert authorized.status_code == 200
+
+        assert client.get("/organizations").status_code == 401
+        visible_orgs = client.get(
+            "/organizations", headers={"Authorization": f"Bearer {first_token}"}
+        )
+        assert visible_orgs.status_code == 200
+        assert [item["id"] for item in visible_orgs.json()] == [first_org["id"]]
+
+        edge = client.post(
+            "/edge-devices",
+            headers={"Authorization": f"Bearer {first_token}"},
+            params={"name": "edge-a", "device_type": "cpu"},
+        )
+        assert edge.status_code == 200, edge.text
+        edge_id = edge.json()["id"]
+        payload = {"result": {"sequence": 1}}
+        mismatch = client.post(
+            f"/edge-devices/{edge_id}/sync",
+            headers={"Authorization": f"Bearer {first_token}"},
+            json={
+                "event_id": "sync-mismatch",
+                "edge_device_id": "another-device",
+                "sequence": 1,
+                "payload": payload,
+                "checksum": checksum_payload(payload),
+            },
+        )
+        assert mismatch.status_code == 400
+        bad_checksum = client.post(
+            f"/edge-devices/{edge_id}/sync",
+            headers={"Authorization": f"Bearer {first_token}"},
+            json={
+                "event_id": "sync-bad-checksum",
+                "edge_device_id": edge_id,
+                "sequence": 1,
+                "payload": payload,
+                "checksum": "0" * 64,
+            },
+        )
+        assert bad_checksum.status_code == 400
+        accepted = client.post(
+            f"/edge-devices/{edge_id}/sync",
+            headers={"Authorization": f"Bearer {first_token}"},
+            json={
+                "event_id": "sync-valid",
+                "edge_device_id": edge_id,
+                "sequence": 1,
+                "payload": payload,
+                "checksum": checksum_payload(payload),
+            },
+        )
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["status"] == "accepted"
     finally:
         app.dependency_overrides.clear()

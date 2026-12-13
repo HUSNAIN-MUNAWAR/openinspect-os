@@ -243,9 +243,21 @@ Copy [.env.example](.env.example) to `.env` for local overrides. Do not commit r
 
 ```bash
 curl http://localhost:8000/health
-curl http://localhost:8000/dashboard
-curl http://localhost:8000/findings
 ```
+
+Tenant-scoped routes require a bearer token and the authenticated user's
+organization. For a local bootstrap, create an organization, register its
+first administrator, exchange the credentials at `/auth/token`, then send the
+returned token on routes such as `/dashboard`, `/findings` and `/reports`:
+
+```bash
+curl -H "Authorization: Bearer $OPENINSPECT_TOKEN" \
+  -H "X-Organization-Id: $OPENINSPECT_ORGANIZATION_ID" \
+  http://localhost:8000/dashboard
+```
+
+The organization listing is also authenticated and returns only the caller's
+organization; it is not a tenant discovery endpoint.
 
 ```python
 from openinspect_sdk import OpenInspectClient

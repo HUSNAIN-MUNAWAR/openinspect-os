@@ -19,8 +19,10 @@
 - Password hashing and JWT primitives
 - Bearer authentication is required for tenant-scoped operational routes; the JWT subject and organization claims are checked against an active database user
 - `X-Organization-Id` is accepted only when it matches the authenticated user's organization; missing or cross-tenant credentials are rejected
+- Organization listing is authenticated and returns only the caller's organization; it cannot be used to enumerate tenants
 - Additional user registration requires an administrator from the target organization after the initial bootstrap user
 - Upload size/type validation and isolated object paths
+- Sync requests must bind the payload device ID to the route device and must pass a constant-time verified payload checksum
 - Immutable-style audit events for state-changing actions
 - Health/readiness endpoints and correlation-friendly structured records
 - Environment-based secret configuration
