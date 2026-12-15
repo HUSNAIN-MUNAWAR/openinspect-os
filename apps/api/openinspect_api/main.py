@@ -8,7 +8,7 @@ from pathlib import Path
 import hmac
 import mimetypes
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import select, func
@@ -587,7 +587,13 @@ def list_work_orders(
 @app.post("/missions/{mission_id}/reports")
 def create_report(
     mission_id: str,
-    report_type: str = "mission",
+    report_type: str = Query(
+        default="mission",
+        min_length=1,
+        max_length=80,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$",
+        description="Filename-safe report label; path separators are not allowed.",
+    ),
     db: Session = Depends(get_db),
     org: Organization = Depends(resolve_org),
 ) -> dict:
